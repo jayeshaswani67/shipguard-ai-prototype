@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShipGuard AI — Find & Fix Security Vulnerabilities Before You Ship</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            slate: {
+              950: '#090d16',
+              925: '#0c1220',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.12), transparent),
+        radial-gradient(ellipse 60% 40% at 85% 20%, rgba(99, 102, 241, 0.08), transparent);
+      background-attachment: fixed;
+    }
+
+    .grid-bg {
+      background-size: 40px 40px;
+      background-image: linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .code-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .code-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    .code-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    .code-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+
+    @keyframes pulse-border {
+      0%, 100% { border-color: rgba(16, 185, 129, 0.5); }
+      50% { border-color: rgba(6, 182, 212, 0.8); }
+    }
+    .scanning-glow {
+      animation: pulse-border 1.4s ease-in-out infinite;
+    }
+
+    @keyframes slide-in-up {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-enter {
+      animation: slide-in-up 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-hidden">
+
+  <!-- ===================== NAVBAR ===================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-[#090d16]/85 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+      <!-- Brand Logo -->
+      <a href="#" class="flex items-center gap-2.5 group">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-500 text-slate-950 shadow-lg shadow-emerald-500/20 transition-transform group-hover:scale-105">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <div class="flex flex-col leading-none">
+          <span class="text-base font-bold tracking-tight text-white">ShipGuard <span class="text-emerald-400">AI</span></span>
+          <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Prototype v1.0</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+        <a href="#scanner" class="hover:text-emerald-400 transition-colors">Live Prototype</a>
+        <a href="#how-it-works" class="hover:text-emerald-400 transition-colors">How It Works</a>
+        <a href="#pricing" class="hover:text-emerald-400 transition-colors">Pricing</a>
+        <a href="#feedback" class="hover:text-emerald-400 transition-colors">Feedback</a>
+      </nav>
+
+      <!-- Action Buttons -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Recent Activity Button -->
+        <button
+          id="openActivityBtn"
+          type="button"
+          title="Recent Test Activity"
+          class="relative flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-2 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white transition-colors"
+        >
+          <svg class="h-4 w-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 8v4l3 3" />
+            <circle cx="12" cy="12" r="9" />
+          </svg>
+          <span class="hidden sm:inline">Activity</span>
+          <span id="activityBadge" class="hidden absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-cyan-500 px-1 text-[10px] font-bold text-slate-950">0</span>
+        </button>
+
+        <!-- Configure Email Settings -->
+        <button
+          id="openSettingsBtn"
+          type="button"
+          title="Configure Notification Email"
+          class="flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 px-2.5 py-2 text-xs font-medium text-slate-300 hover:border-emerald-500/60 hover:text-emerald-300 transition-colors"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="hidden sm:inline">Configure Email</span>
+        </button>
+
+        <!-- Try Demo CTA -->
+        <a
+          href="#scanner"
+          class="rounded-lg bg-gradient-to-r from-emerald-500 to-cyan-500 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition-all"
+        >
+          Try Demo
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== HERO SECTION ===================== -->
+    <section class="relative overflow-hidden grid-bg pt-16 pb-20 sm:pt-24 sm:pb-28">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+        <!-- Pill Badge -->
+        <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-medium text-emerald-300 mb-6">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
+          Interactive Frontend Prototype — Owner Email: <span id="heroOwnerEmail" class="font-mono text-emerald-200 underline decoration-emerald-500/50">owner@shipguard.ai</span>
+        </div>
+
+        <!-- Headline -->
+        <h1 class="mx-auto max-w-4xl text-4xl font-extrabold tracking-tight text-white sm:text-6xl sm:leading-[1.1]">
+          Find &amp; Fix Security Vulnerabilities
+          <span class="bg-gradient-to-r from-emerald-400 via-cyan-400 to-indigo-400 bg-clip-text text-transparent">
+            Before You Ship.
+          </span>
+        </h1>
+
+        <!-- Subheadline -->
+        <p class="mx-auto mt-6 max-w-2xl text-base sm:text-lg text-slate-300 leading-relaxed">
+          ShipGuard AI scans code snippets, pull requests, and repositories to catch SQL injection, XSS,
+          exposed API secrets, and insecure configs in seconds — complete with one-click AI remediation.
+        </p>
+
+        <!-- Primary & Secondary CTAs -->
+        <div class="mt-9 flex flex-col sm:flex-row items-center justify-center gap-3.5">
+          <a
+            href="#scanner"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-7 py-3.5 text-sm font-semibold text-slate-950 shadow-xl shadow-emerald-500/20 hover:brightness-110 transition-all"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            Run Live Scan
+          </a>
+          <a
+            href="#pricing"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/80 px-7 py-3.5 text-sm font-semibold text-slate-200 hover:border-slate-500 hover:text-white transition-colors"
+          >
+            View Pricing
+            <svg class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </a>
+        </div>
+
+        <!-- Trust / Demo Metrics Strip -->
+        <div class="mt-14 mx-auto max-w-4xl rounded-2xl glass-card p-5 sm:p-6">
+          <div class="flex items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400 mb-4">
+            <span class="h-1.5 w-1.5 rounded-full bg-indigo-400"></span>
+            Sample Demo Metrics (Prototype Simulation)
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+            <div>
+              <div class="text-2xl sm:text-3xl font-bold text-white font-mono">142K+</div>
+              <div class="mt-1 text-xs text-slate-400">Vulnerabilities Caught</div>
+            </div>
+            <div>
+              <div class="text-2xl sm:text-3xl font-bold text-emerald-400 font-mono">1.8s</div>
+              <div class="mt-1 text-xs text-slate-400">Avg. Scan Latency</div>
+            </div>
+            <div>
+              <div class="text-2xl sm:text-3xl font-bold text-cyan-400 font-mono">98.4%</div>
+              <div class="mt-1 text-xs text-slate-400">OWASP Top 10 Coverage</div>
+            </div>
+            <div>
+              <div class="text-2xl sm:text-3xl font-bold text-indigo-400 font-mono">1-Click</div>
+              <div class="mt-1 text-xs text-slate-400">AI Remediation Diff</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== INTERACTIVE VULNERABILITY SCANNER ===================== -->
+    <section id="scanner" class="py-16 sm:py-24 border-t border-slate-800/70">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 text-xs font-medium text-cyan-300 mb-3">
+              End-to-End Browser Prototype
+            </span>
+            <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+              Interactive Vulnerability Scanner
+            </h2>
+            <p class="mt-2 text-slate-400 max-w-2xl text-sm sm:text-base">
+              Pick a sample snippet or paste your own code below. Our client-side rule engine detects real patterns like SQL injection, XSS, hardcoded secrets, <code class="font-mono text-emerald-300">eval()</code>, insecure HTTP, and weak auth.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="exportReportBtn"
+              type="button"
+              disabled
+              class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:border-cyan-500/60 hover:text-cyan-300 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Export Security Report (JSON)
+            </button>
+          </div>
+        </div>
+
+        <!-- Preset Tabs -->
+        <div class="flex flex-wrap items-center gap-2 mb-5">
+          <button data-preset="node" class="preset-tab rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition-all">
+            Node.js SQLi + Secret
+          </button>
+          <button data-preset="react" class="preset-tab rounded-lg border border-slate-700 bg-slate-900/70 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:border-slate-500 transition-all">
+            React XSS
+          </button>
+          <button data-preset="python" class="preset-tab rounded-lg border border-slate-700 bg-slate-900/70 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:border-slate-500 transition-all">
+            Python Auth Flaw
+          </button>
+          <button data-preset="custom" class="preset-tab rounded-lg border border-slate-700 bg-slate-900/70 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:border-slate-500 transition-all">
+            Paste Custom Code
+          </button>
+        </div>
+
+        <!-- Scanner Split Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Code Input Panel -->
+          <div class="lg:col-span-6 rounded-2xl glass-card overflow-hidden">
+            <div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/70 px-4 py-3">
+              <div class="flex items-center gap-2">
+                <div class="flex gap-1.5">
+                  <span class="h-2.5 w-2.5 rounded-full bg-rose-500/80"></span>
+                  <span class="h-2.5 w-2.5 rounded-full bg-amber-500/80"></span>
+                  <span class="h-2.5 w-2.5 rounded-full bg-emerald-500/80"></span>
+                </div>
+                <span id="scannerFilename" class="ml-2 font-mono text-xs text-slate-400">api/users.js</span>
+              </div>
+              <button
+                id="clearCodeBtn"
+                type="button"
+                class="text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors"
+              >
+                Clear
+              </button>
+            </div>
+
+            <div class="relative">
+              <textarea
+                id="codeInput"
+                spellcheck="false"
+                rows="16"
+                placeholder="Paste your JavaScript, TypeScript, Python, or SQL snippet here..."
+                class="code-scroll w-full resize-none bg-[#0b1120] p-4 font-mono text-xs sm:text-sm leading-relaxed text-slate-100 placeholder-slate-500 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-800 bg-slate-950/70 px-4 py-3">
+              <div class="flex items-center gap-2 text-xs text-slate-400">
+                <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                <span id="lineCountLabel" class="font-mono">0 lines</span>
+                <span class="text-slate-600">•</span>
+                <span>Client-side only (code never leaves browser)</span>
+              </div>
+              <button
+                id="scanNowBtn"
+                type="button"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition-all"
+              >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                Scan Code Now
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Results Panel -->
+          <div id="resultsPanel" class="lg:col-span-6 rounded-2xl glass-card overflow-hidden min-h-[456px] flex flex-col">
+            <div class="flex items-center justify-between border-b border-slate-800 bg-slate-950/70 px-4 py-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-300">Scan Results &amp; AI Remediation</span>
+              <span id="scanStatusPill" class="inline-flex items-center gap-1.5 rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+                Ready to Scan
+              </span>
+            </div>
+
+            <!-- Idle / Empty State -->
+            <div id="scanIdleState" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
+              <div class="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-800/80 border border-slate-700 text-emerald-400 mb-4">
+                <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              </div>
+              <h3 class="text-base font-semibold text-white">No scan executed yet</h3>
+              <p class="mt-1.5 max-w-sm text-xs sm:text-sm text-slate-400">
+                Click <span class="text-emerald-400 font-medium">Scan Code Now</span> to inspect the snippet for OWASP Top 10 flaws, hardcoded secrets, and unsafe execution patterns.
+              </p>
+            </div>
+
+            <!-- Animated Scanning Progress State -->
+            <div id="scanProgressState" class="hidden flex-1 flex flex-col justify-center p-6 sm:p-8">
+              <div class="mb-4 flex items-center justify-between">
+                <span class="text-sm font-semibold text-white">Analyzing code with ShipGuard Engine...</span>
+                <span id="scanPercent" class="font-mono text-sm font-bold text-emerald-400">0%</span>
+              </div>
+              <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800 mb-6">
+                <div id="scanProgressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300"></div>
+              </div>
+              <div class="space-y-3 text-xs sm:text-sm">
+                <div id="step-1" class="flex items-center gap-3 text-slate-400">
+                  <span class="h-2.5 w-2.5 rounded-full bg-slate-700"></span>
+                  Parsing AST &amp; Tokenizing Syntax
+                </div>
+                <div id="step-2" class="flex items-center gap-3 text-slate-400">
+                  <span class="h-2.5 w-2.5 rounded-full bg-slate-700"></span>
+                  Checking OWASP Top 10 Rules (SQLi, XSS, Auth)
+                </div>
+                <div id="step-3" class="flex items-center gap-3 text-slate-400">
+                  <span class="h-2.5 w-2.5 rounded-full bg-slate-700"></span>
+                  Scanning Secrets, API Keys &amp; Credentials
+                </div>
+                <div id="step-4" class="flex items-center gap-3 text-slate-400">
+                  <span class="h-2.5 w-2.5 rounded-full bg-slate-700"></span>
+                  Generating AI Fix Suggestions &amp; Risk Score
+                </div>
+              </div>
+            </div>
+
+            <!-- Completed Results State -->
+            <div id="scanResultsContent" class="hidden flex-1 flex flex-col p-4 sm:p-5 overflow-y-auto max-h-[520px] code-scroll">
+              <!-- Risk Score Header -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/80 p-4 mb-4">
+                <div class="flex items-center gap-4">
+                  <div class="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2" id="riskScoreCircle">
+                    <span id="riskScoreValue" class="font-mono text-xl font-extrabold">0</span>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span id="riskLevelBadge" class="rounded-md px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider">Low Risk</span>
+                      <span id="findingCountText" class="text-xs text-slate-400 font-mono">0 issues</span>
+                    </div>
+                    <p id="riskSummaryText" class="mt-1 text-xs text-slate-300">
+                      Summary of detected vulnerabilities.
+                    </p>
+                  </div>
+                </div>
+                <div id="severityBreakdown" class="flex flex-wrap gap-1.5 text-[11px] font-mono"></div>
+              </div>
+
+              <!-- Findings List -->
+              <div id="findingsList" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== HOW IT WORKS ===================== -->
+    <section id="how-it-works" class="py-16 sm:py-24 border-t border-slate-800/70 bg-slate-950/40">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-14">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 px-3 py-1 text-xs font-medium text-indigo-300 mb-3">
+            Simple 4-Step Workflow
+          </span>
+          <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            How ShipGuard AI Works
+          </h2>
+          <p class="mt-3 text-slate-400 text-sm sm:text-base">
+            Designed for fast-moving startups and engineering teams who want security built directly into their shipping workflow.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <!-- Step 1 -->
+          <div class="rounded-2xl glass-card p-6 hover:border-emerald-500/40 transition-colors">
+            <div class="flex items-center justify-between mb-5">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 18l6-6-6-6" />
+                  <path d="M8 6l-6 6 6 6" />
+                </svg>
+              </div>
+              <span class="font-mono text-xs font-bold text-slate-500">01</span>
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">Connect Repo or Paste Code</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">
+              Link GitHub/GitLab pull requests or paste snippets straight into the live browser scanner.
+            </p>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="rounded-2xl glass-card p-6 hover:border-cyan-500/40 transition-colors">
+            <div class="flex items-center justify-between mb-5">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+              </div>
+              <span class="font-mono text-xs font-bold text-slate-500">02</span>
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">AI Deep Vulnerability Scan</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">
+              Detects SQLi, XSS, hardcoded secrets, auth flaws, and insecure dependencies in seconds.
+            </p>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="rounded-2xl glass-card p-6 hover:border-indigo-500/40 transition-colors">
+            <div class="flex items-center justify-between mb-5">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </div>
+              <span class="font-mono text-xs font-bold text-slate-500">03</span>
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">Review Risk &amp; One-Click Fixes</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">
+              Inspect exact line numbers, severity explanations, and copy-ready patched code diffs.
+            </p>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="rounded-2xl glass-card p-6 hover:border-emerald-500/40 transition-colors">
+            <div class="flex items-center justify-between mb-5">
+              <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+              </div>
+              <span class="font-mono text-xs font-bold text-slate-500">04</span>
+            </div>
+            <h3 class="text-base font-semibold text-white mb-2">Ship Safely &amp; Alert Team</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">
+              Export JSON security reports and send instant email alerts when critical issues or upgrades happen.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PRICING SECTION ===================== -->
+    <section id="pricing" class="py-16 sm:py-24 border-t border-slate-800/70">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 text-xs font-medium text-emerald-300 mb-3">
+            Prototype Checkout Enabled
+          </span>
+          <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Simple, Transparent Pricing
+          </h2>
+          <p class="mt-3 text-slate-400 text-sm sm:text-base">
+            Clicking <span class="text-white font-medium">Add to Pay</span> opens a test checkout and immediately sends an email notification to your configured owner email.
+          </p>
+
+          <!-- Billing Toggle -->
+          <div class="mt-8 inline-flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/90 p-1.5">
+            <button
+              id="billingMonthlyBtn"
+              type="button"
+              class="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-slate-950 transition-all"
+            >
+              Monthly
+            </button>
+            <button
+              id="billingAnnualBtn"
+              type="button"
+              class="rounded-lg px-4 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5"
+            >
+              Annual
+              <span class="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">Save 20%</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pricing Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+          <!-- Starter Tier -->
+          <div class="flex flex-col rounded-2xl glass-card p-7">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-white">Starter</h3>
+              <span class="rounded-full bg-slate-800 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">Free Prototype</span>
+            </div>
+            <p class="text-sm text-slate-400 mb-6">Perfect for solo developers testing ShipGuard AI on local snippets.</p>
+            <div class="mb-6 flex items-baseline gap-1">
+              <span class="text-4xl font-extrabold text-white font-mono">$0</span>
+              <span class="text-sm text-slate-400">/mo</span>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-300 mb-8 flex-1">
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                Browser-based live code scanner
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                OWASP Top 10 pattern checks
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                Export JSON vulnerability reports
+              </li>
+            </ul>
+            <a
+              href="#scanner"
+              class="w-full inline-flex items-center justify-center rounded-xl border border-slate-700 bg-slate-900 py-3 text-sm font-semibold text-white hover:border-slate-500 transition-colors"
+            >
+              Start Free Scan
+            </a>
+          </div>
+
+          <!-- Pro Tier (Popular) -->
+          <div class="relative flex flex-col rounded-2xl border-2 border-emerald-500/70 bg-slate-900/90 p-7 shadow-2xl shadow-emerald-500/10">
+            <span class="absolute -top-3.5 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-emerald-500 to-cyan-500 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-950">
+              Most Popular
+            </span>
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-white">Pro</h3>
+              <span class="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">Prototype Checkout</span>
+            </div>
+            <p class="text-sm text-slate-400 mb-6">For shipping founders who want automated PR scans and instant AI fixes.</p>
+            <div class="mb-6 flex items-baseline gap-1">
+              <span id="proPrice" class="text-4xl font-extrabold text-white font-mono">$29</span>
+              <span class="text-sm text-slate-400">/mo</span>
+              <span id="proBillingNote" class="ml-2 text-xs text-emerald-400 hidden">billed annually</span>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-300 mb-8 flex-1">
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                Unlimited AI vulnerability scans
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                GitHub &amp; GitLab PR auto-comments
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                Secret leak &amp; API key alerts
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                Priority email notifications
+              </li>
+            </ul>
+            <button
+              type="button"
+              data-plan="Pro"
+              class="add-to-pay-btn w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition-all"
+            >
+              Add to Pay
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <!-- Team Tier -->
+          <div class="flex flex-col rounded-2xl glass-card p-7">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-white">Team</h3>
+              <span class="rounded-full bg-indigo-500/15 border border-indigo-500/30 px-2.5 py-0.5 text-[11px] font-medium text-indigo-300">Prototype Checkout</span>
+            </div>
+            <p class="text-sm text-slate-400 mb-6">For growing security-first engineering orgs needing CI/CD policies.</p>
+            <div class="mb-6 flex items-baseline gap-1">
+              <span id="teamPrice" class="text-4xl font-extrabold text-white font-mono">$99</span>
+              <span class="text-sm text-slate-400">/mo</span>
+              <span id="teamBillingNote" class="ml-2 text-xs text-emerald-400 hidden">billed annually</span>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-300 mb-8 flex-1">
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                Everything in Pro, up to 15 seats
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                Custom security rule policies
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                Slack, Jira &amp; Email webhooks
+              </li>
+              <li class="flex items-start gap-2.5">
+                <svg class="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                SOC2-ready compliance exports
+              </li>
+            </ul>
+            <button
+              type="button"
+              data-plan="Team"
+              class="add-to-pay-btn w-full inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-500/60 bg-indigo-500/15 py-3 text-sm font-semibold text-indigo-200 hover:bg-indigo-500/25 transition-colors"
+            >
+              Add to Pay
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== USER FEEDBACK FORM ===================== -->
+    <section id="feedback" class="py-16 sm:py-24 border-t border-slate-800/70 bg-slate-950/40">
+      <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-10">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 text-xs font-medium text-cyan-300 mb-3">
+            Connected to Email
+          </span>
+          <h2 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            Share Your Feedback
+          </h2>
+          <p class="mt-3 text-slate-400 text-sm sm:text-base">
+            Help us validate ShipGuard AI. Submissions are sent directly to <span id="feedbackOwnerLabel" class="font-mono text-emerald-300">owner@shipguard.ai</span> via FormSubmit AJAX (with a <code class="font-mono text-xs text-slate-300">mailto:</code> fallback).
+          </p>
+        </div>
+
+        <div class="rounded-2xl glass-card p-6 sm:p-8">
+          <form id="feedbackForm" class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label for="fbName" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Your Name *</label>
+                <input
+                  id="fbName"
+                  type="text"
+                  required
+                  placeholder="Aarav Sharma"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label for="fbEmail" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Your Email *</label>
+                <input
+                  id="fbEmail"
+                  type="email"
+                  required
+                  placeholder="you@company.com"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label for="fbCategory" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Category</label>
+                <select
+                  id="fbCategory"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                >
+                  <option value="Feature Request">Feature Request</option>
+                  <option value="Bug Report">Bug Report</option>
+                  <option value="False Positive">False Positive</option>
+                  <option value="Pricing Feedback">Pricing Feedback</option>
+                  <option value="General">General</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Star Rating</label>
+                <div id="starRating" class="flex items-center gap-1.5 pt-1" role="radiogroup" aria-label="Rating">
+                  <button type="button" data-star="1" class="star-btn p-1 text-amber-400 hover:scale-110 transition-transform" aria-label="1 star">
+                    <svg class="h-6 w-6 fill-current" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                  </button>
+                  <button type="button" data-star="2" class="star-btn p-1 text-amber-400 hover:scale-110 transition-transform" aria-label="2 stars">
+                    <svg class="h-6 w-6 fill-current" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                  </button>
+                  <button type="button" data-star="3" class="star-btn p-1 text-amber-400 hover:scale-110 transition-transform" aria-label="3 stars">
+                    <svg class="h-6 w-6 fill-current" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                  </button>
+                  <button type="button" data-star="4" class="star-btn p-1 text-amber-400 hover:scale-110 transition-transform" aria-label="4 stars">
+                    <svg class="h-6 w-6 fill-current" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                  </button>
+                  <button type="button" data-star="5" class="star-btn p-1 text-amber-400 hover:scale-110 transition-transform" aria-label="5 stars">
+                    <svg class="h-6 w-6 fill-current" viewBox="0 0 24 24"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                  </button>
+                  <span id="ratingLabel" class="ml-2 font-mono text-xs text-slate-300">5/5</span>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="fbMessage" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">Message *</label>
+              <textarea
+                id="fbMessage"
+                rows="4"
+                required
+                placeholder="Tell us what you liked, what could be improved, or what language support you want next..."
+                class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              ></textarea>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+              <p class="text-xs text-slate-400">Saved locally in your browser &amp; emailed to the configured owner.</p>
+              <button
+                id="submitFeedbackBtn"
+                type="submit"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 px-6 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition-all"
+              >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                Send Feedback
+              </button>
+            </div>
+          </form>
+
+          <!-- Feedback Success Banner -->
+          <div id="feedbackSuccessBanner" class="hidden mt-6 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-100">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+              <div>
+                <h4 class="font-semibold text-emerald-300">Feedback Recorded &amp; Notification Triggered!</h4>
+                <p id="feedbackSuccessText" class="mt-1 text-xs text-emerald-100/80 leading-relaxed"></p>
+              </div>
+              <a
+                id="feedbackMailtoFallback"
+                href="#"
+                class="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 transition-colors"
+              >
+                Open in Email App
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="border-t border-slate-800/80 bg-[#070a12] py-12">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-slate-800/80">
+        <!-- Brand Summary -->
+        <div class="md:col-span-2">
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-cyan-500 text-slate-950">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </div>
+            <span class="text-base font-bold text-white">ShipGuard <span class="text-emerald-400">AI</span></span>
+          </div>
+          <p class="max-w-md text-sm text-slate-400 leading-relaxed">
+            AI-powered security vulnerability finding platform built to help developers ship faster without exposing secrets, SQL injections, or XSS flaws.
+          </p>
+        </div>
+
+        <!-- Product Links -->
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3">Product</h4>
+          <ul class="space-y-2 text-sm text-slate-400">
+            <li><a href="#scanner" class="hover:text-emerald-400 transition-colors">Live Prototype</a></li>
+            <li><a href="#how-it-works" class="hover:text-emerald-400 transition-colors">How It Works</a></li>
+            <li><a href="#pricing" class="hover:text-emerald-400 transition-colors">Pricing</a></li>
+            <li><a href="#feedback" class="hover:text-emerald-400 transition-colors">Feedback</a></li>
+          </ul>
+        </div>
+
+        <!-- Legal & Disclaimer -->
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3">Disclaimer</h4>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            This is a frontend-only interactive prototype for validating product concepts. No real payments are charged, and code scanning runs locally in your browser.
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <span>&copy; 2026 ShipGuard AI. All rights reserved.</span>
+        <div class="flex items-center gap-4">
+          <a href="#feedback" class="hover:text-slate-300 transition-colors">Contact Support</a>
+          <button id="footerConfigEmailBtn" type="button" class="hover:text-emerald-400 transition-colors">Email Settings</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== MODAL: CONFIGURE EMAIL ===================== -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Configure Notification Email</h3>
+        <button id="closeSettingsBtn" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed mb-5">
+        Enter your real email address to receive notifications whenever someone clicks <strong class="text-slate-200">Add to Pay</strong> or submits the <strong class="text-slate-200">Feedback Form</strong>. Saved in your browser's <code class="font-mono text-emerald-300">localStorage</code>.
+      </p>
+      <form id="settingsForm" class="space-y-4">
+        <div>
+          <label for="ownerEmailInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Owner Notification Email *</label>
+          <input
+            id="ownerEmailInput"
+            type="email"
+            required
+            placeholder="you@yourdomain.com"
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+          />
+        </div>
+        <div>
+          <label for="customEndpointInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Optional Formspree / Custom Endpoint</label>
+          <input
+            id="customEndpointInput"
+            type="url"
+            placeholder="Leave blank to use FormSubmit AJAX"
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+          />
+          <p class="mt-1 text-[11px] text-slate-500">Default: <code class="font-mono">https://formsubmit.co/ajax/{email}</code></p>
+        </div>
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button id="cancelSettingsBtn" type="button" class="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800">Cancel</button>
+          <button type="submit" class="rounded-xl bg-emerald-500 px-5 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: CHECKOUT / ADD TO PAY ===================== -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl max-h-[90vh] overflow-y-auto code-scroll">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 mb-1">
+            Prototype Checkout
+          </span>
+          <h3 class="text-lg font-bold text-white">Complete Payment Intent</h3>
+        </div>
+        <button id="closeCheckoutBtn" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- Plan Summary Box -->
+      <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/80 p-4 mb-5">
+        <div>
+          <div id="checkoutPlanName" class="text-base font-bold text-white">Pro Plan</div>
+          <div id="checkoutBillingCycle" class="text-xs text-slate-400">Monthly Billing</div>
+        </div>
+        <div class="text-right">
+          <div id="checkoutPlanPrice" class="font-mono text-2xl font-extrabold text-emerald-400">$29</div>
+          <div class="text-[11px] text-slate-500">Test mode — no charge</div>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <form id="checkoutForm" class="space-y-4">
+        <div>
+          <label for="buyerName" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Full Name *</label>
+          <input id="buyerName" type="text" required placeholder="Priya Nair" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label for="buyerEmail" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Work Email *</label>
+          <input id="buyerEmail" type="email" required placeholder="priya@startup.io" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div>
+          <label for="buyerCompany" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Company / Project Name</label>
+          <input id="buyerCompany" type="text" placeholder="Acme DevTools" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none" />
+        </div>
+
+        <p class="text-xs text-slate-400">
+          Owner email to be notified: <span id="checkoutOwnerEmailLabel" class="font-mono text-emerald-300">owner@shipguard.ai</span>
+        </p>
+
+        <button
+          id="confirmPayBtn"
+          type="submit"
+          class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 py-3 text-sm font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 hover:brightness-110 transition-all"
+        >
+          Confirm &amp; Notify via Email
+        </button>
+      </form>
+
+      <!-- On-Screen Receipt after Confirmation -->
+      <div id="checkoutReceipt" class="hidden space-y-4">
+        <div class="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-center">
+          <div class="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h4 class="text-base font-bold text-white">Payment Intent Notification Sent!</h4>
+          <p id="receiptStatusNote" class="mt-1 text-xs text-emerald-200/80">Your email notification payload has been logged and dispatched.</p>
+        </div>
+
+        <pre id="receiptPayload" class="code-scroll overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-3.5 font-mono text-xs text-slate-300 leading-relaxed"></pre>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button id="copyPayloadBtn" type="button" class="flex-1 rounded-xl border border-slate-700 bg-slate-800 py-2.5 text-xs font-semibold text-white hover:bg-slate-700">
+            Copy Payload
+          </button>
+          <a id="checkoutMailtoBtn" href="#" class="flex-1 text-center rounded-xl bg-emerald-500 py-2.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400">
+            Open in Email App
+          </a>
+        </div>
+        <button id="doneCheckoutBtn" type="button" class="w-full rounded-xl border border-slate-700 py-2 text-xs font-medium text-slate-400 hover:text-white">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== DRAWER: RECENT TEST ACTIVITY ===================== -->
+  <div id="activityDrawer" class="hidden fixed inset-0 z-50 flex justify-end bg-slate-950/70 backdrop-blur-sm">
+    <div class="w-full max-w-md bg-slate-900 border-l border-slate-800 h-full flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 p-5">
+        <div>
+          <h3 class="text-base font-bold text-white">Recent Test Activity</h3>
+          <p class="text-xs text-slate-400">Stored locally in your browser</p>
+        </div>
+        <button id="closeActivityBtn" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="activityList" class="flex-1 overflow-y-auto p-5 space-y-3 code-scroll">
+        <p class="text-xs text-slate-500 text-center py-8">No test orders or feedback submitted yet.</p>
+      </div>
+      <div class="border-t border-slate-800 p-4 flex justify-between items-center">
+        <button id="clearActivityBtn" type="button" class="text-xs font-medium text-rose-400 hover:text-rose-300">Clear History</button>
+        <span class="text-[11px] text-slate-500 font-mono">localStorage</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST CONTAINER ===================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================== JAVASCRIPT ===================== -->
+  <script>
+    // ---------- LocalStorage Keys & State ----------
+    const STORAGE_KEYS = {
+      settings: 'shipguard_settings_v1',
+      activity: 'shipguard_activity_v1',
+    };
+
+    const state = {
+      ownerEmail: 'owner@shipguard.ai',
+      customEndpoint: '',
+      billingCycle: 'monthly', // 'monthly' | 'annual'
+      selectedPlan: 'Pro',
+      selectedPrice: 29,
+      rating: 5,
+      lastReport: null,
+      activity: [],
+    };
+
+    // ---------- Sample Code Presets ----------
+    const PRESETS = {
+      node: {
+        filename: 'api/users.js',
+        code: `// Node.js / Express user lookup endpoint
+const express = require('express');
+const db = require('./db');
+
+const STRIPE_API_KEY = "live_DEMO_KEY_EXAMPLE";
+const API_BASE = "http://internal-api.shipguard.local/v1";
+
+app.get('/user', async (req, res) => {
+  const userId = req.query.id;
+  const query = "SELECT * FROM users WHERE id = '" + userId + "'";
+  const rows = await db.execute(query);
+  res.json(rows);
+});`,
+      },
+      react: {
+        filename: 'components/CommentCard.jsx',
+        code: `// React component rendering untrusted user comment
+import React, { useEffect } from 'react';
+
+export function CommentCard({ commentHtml, rawExpression }) {
+  useEffect(() => {
+    const el = document.getElementById('banner');
+    el.innerHTML = commentHtml;
+    eval(rawExpression);
+  }, [commentHtml, rawExpression]);
+
+  return (
+    <div className="comment-box" dangerouslySetInnerHTML={{ __html: commentHtml }} />
+  );
+}`,
+      },
+      python: {
+        filename: 'auth/login.py',
+        code: `# Python authentication handler
+import sqlite3
+
+ADMIN_PASSWORD = "SuperSecretPassword123!"
+API_ENDPOINT = "http://auth.example.com/verify"
+
+def login(username, password):
+    conn = sqlite3.connect("app.db")
+    cursor = conn.cursor()
+    sql = f"SELECT * FROM accounts WHERE user='{username}' AND pass='{password}'"
+    cursor.execute(sql)
+    return cursor.fetchone()`,
+      },
+      custom: {
+        filename: 'custom-snippet.txt',
+        code: '',
+      },
+    };
+
+    // ---------- Vulnerability Detection Rules (Client-side Regex Engine) ----------
+    const RULES = [
+      {
+        id: 'SG-001',
+        title: 'Hardcoded Secret / API Key',
+        severity: 'Critical',
+        regex: /(api[_-]?key|secret[_-]?key|stripe[_-]?api[_-]?key|access[_-]?token|private[_-]?key)\s*[:=]\s*['"][^'"]{8,}['"]/i,
+        explanation: 'Sensitive credentials stored directly in source code can be leaked via Git history or client bundles.',
+        fixHint: 'Move secrets into environment variables and load them at runtime.',
+        fixSnippet: (line) => {
+          const match = line.match(/([A-Za-z0-9_]+)\s*[:=]/);
+          const name = match ? match[1] : 'API_KEY';
+          return `const ${name} = process.env.${name.toUpperCase()}; // Loaded securely from env`;
+        },
+      },
+      {
+        id: 'SG-002',
+        title: 'Hardcoded Password Detected',
+        severity: 'Critical',
+        regex: /(password|passwd|pwd)\s*[:=]\s*['"][^'"]{4,}['"]/i,
+        explanation: 'Hardcoded passwords bypass secret rotation and expose accounts if the repository is shared.',
+        fixHint: 'Use a secrets manager or environment variable, and hash passwords with bcrypt/Argon2.',
+        fixSnippet: () => `import os\nADMIN_PASSWORD = os.environ["ADMIN_PASSWORD"]`,
+      },
+      {
+        id: 'SG-003',
+        title: 'Potential SQL Injection',
+        severity: 'Critical',
+        regex: /(SELECT\s+\*|SELECT\s+.+FROM\s+|INSERT\s+INTO|DELETE\s+FROM|UPDATE\s+\w+\s+SET).{0,120}(\+|\$\{|f["']|%s)/i,
+        explanation: 'Dynamic SQL built via string concatenation or f-strings lets attackers inject arbitrary SQL commands.',
+        fixHint: 'Use parameterized queries / prepared statements instead of string concatenation.',
+        fixSnippet: () => `const query = "SELECT id, email, role FROM users WHERE id = ?";\nconst rows = await db.execute(query, [userId]);`,
+      },
+      {
+        id: 'SG-004',
+        title: 'Cross-Site Scripting (XSS) via innerHTML / dangerouslySetInnerHTML',
+        severity: 'High',
+        regex: /(innerHTML|outerHTML|document\.write\(|dangerouslySetInnerHTML)/i,
+        explanation: 'Injecting unsanitized HTML directly into the DOM enables attackers to execute malicious JavaScript.',
+        fixHint: 'Use textContent for plain text or sanitize HTML with DOMPurify before rendering.',
+        fixSnippet: () => `import DOMPurify from 'dompurify';\nconst clean = DOMPurify.sanitize(commentHtml);\nel.textContent = commentHtml; // Or render clean HTML safely`,
+      },
+      {
+        id: 'SG-005',
+        title: 'Unsafe Dynamic Code Execution (eval / Function)',
+        severity: 'High',
+        regex: /\b(eval\s*\(|new\s+Function\s*\()/,
+        explanation: 'Executing arbitrary strings as code introduces severe Remote Code Execution (RCE) and XSS risks.',
+        fixHint: 'Replace eval() with safe JSON parsing or an explicit allowlist of operations.',
+        fixSnippet: () => `// Safely parse structured data instead of eval()\nconst parsed = JSON.parse(rawExpression);`,
+      },
+      {
+        id: 'SG-006',
+        title: 'Insecure Unencrypted HTTP URL',
+        severity: 'Medium',
+        regex: /http:\/\/(?!localhost|127\.0\.0\.1)[^\s'"]+/i,
+        explanation: 'Plain HTTP traffic can be intercepted or modified by man-in-the-middle (MITM) attackers.',
+        fixHint: 'Enforce HTTPS with TLS 1.2+ for all external and internal API calls.',
+        fixSnippet: (line) => line.replace(/http:\/\//gi, 'https://'),
+      },
+      {
+        id: 'SG-007',
+        title: 'Overly Broad SELECT * Query',
+        severity: 'Low',
+        regex: /SELECT\s+\*\s+FROM/i,
+        explanation: 'Selecting all columns can accidentally expose sensitive fields (like password hashes or tokens) to API responses.',
+        fixHint: 'Explicitly list only the required, non-sensitive columns.',
+        fixSnippet: (line) => line.replace(/SELECT\s+\*/i, 'SELECT id, name, email'),
+      },
+    ];
+
+    // ---------- Helper Functions ----------
+    function loadState() {
+      try {
+        const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.settings) || '{}');
+        if (savedSettings.ownerEmail) state.ownerEmail = savedSettings.ownerEmail;
+        if (savedSettings.customEndpoint) state.customEndpoint = savedSettings.customEndpoint;
+        state.activity = JSON.parse(localStorage.getItem(STORAGE_KEYS.activity) || '[]');
+      } catch (e) {
+        console.warn('Could not load localStorage state', e);
+      }
+      syncOwnerEmailUI();
+      renderActivityDrawer();
+    }
+
+    function saveSettings() {
+      localStorage.setItem(
+        STORAGE_KEYS.settings,
+        JSON.stringify({
+          ownerEmail: state.ownerEmail,
+          customEndpoint: state.customEndpoint,
+        })
+      );
+      syncOwnerEmailUI();
+    }
+
+    function pushActivity(entry) {
+      state.activity.unshift({
+        ...entry,
+        timestamp: new Date().toLocaleString(),
+      });
+      state.activity = state.activity.slice(0, 25);
+      localStorage.setItem(STORAGE_KEYS.activity, JSON.stringify(state.activity));
+      renderActivityDrawer();
+    }
+
+    function syncOwnerEmailUI() {
+      const ids = ['heroOwnerEmail', 'feedbackOwnerLabel', 'checkoutOwnerEmailLabel'];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = state.ownerEmail;
+      });
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'border-emerald-500/50 bg-slate-900 text-emerald-300',
+        info: 'border-cyan-500/50 bg-slate-900 text-cyan-300',
+        error: 'border-rose-500/50 bg-slate-900 text-rose-300',
+      };
+      const toast = document.createElement('div');
+      toast.className = `toast-enter pointer-events-auto flex items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-medium shadow-xl ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span class="h-2 w-2 rounded-full bg-current shrink-0"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard!', 'success');
+      } catch (err) {
+        showToast('Unable to copy automatically.', 'error');
+      }
+      ta.remove();
+    }
+
+    async function sendEmailNotification(subject, payloadObj) {
+      const endpoint = state.customEndpoint.trim()
+        ? state.customEndpoint.trim()
+        : `https://formsubmit.co/ajax/${encodeURIComponent(state.ownerEmail)}`;
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            _subject: subject,
+            _template: 'table',
+            ...payloadObj,
+          }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return { ok: true, mode: 'ajax' };
+      } catch (err) {
+        return { ok: false, mode: 'fallback', error: err.message };
+      }
+    }
+
+    function buildMailtoUrl(subject, bodyText) {
+      return `mailto:${encodeURIComponent(state.ownerEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyText)}`;
+    }
+
+    // ---------- Scanner Logic ----------
+    const codeInput = document.getElementById('codeInput');
+    const lineCountLabel = document.getElementById('lineCountLabel');
+    const scannerFilename = document.getElementById('scannerFilename');
+
+    function updateLineCount() {
+      const count = codeInput.value ? codeInput.value.split('\n').length : 0;
+      lineCountLabel.textContent = `${count} ${count === 1 ? 'line' : 'lines'}`;
+    }
+
+    function loadPreset(presetKey) {
+      const preset = PRESETS[presetKey] || PRESETS.node;
+      codeInput.value = preset.code;
+      scannerFilename.textContent = preset.filename;
+      updateLineCount();
+
+      document.querySelectorAll('.preset-tab').forEach((btn) => {
+        const active = btn.dataset.preset === presetKey;
+        btn.className = active
+          ? 'preset-tab rounded-lg border border-emerald-500/50 bg-emerald-500/15 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition-all'
+          : 'preset-tab rounded-lg border border-slate-700 bg-slate-900/70 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:border-slate-500 transition-all';
+      });
+    }
+
+    function analyzeCode(code) {
+      const lines = code.split('\n');
+      const findings = [];
+      lines.forEach((line, idx) => {
+        RULES.forEach((rule) => {
+          if (rule.regex.test(line)) {
+            findings.push({
+              id: rule.id,
+              title: rule.title,
+              severity: rule.severity,
+              line: idx + 1,
+              codeLine: line.trim(),
+              explanation: rule.explanation,
+              fixHint: rule.fixHint,
+              fixSnippet: rule.fixSnippet(line.trim()),
+            });
+          }
+        });
+      });
+
+      const weights = { Critical: 28, High: 18, Medium: 10, Low: 4 };
+      const rawScore = findings.reduce((sum, f) => sum + (weights[f.severity] || 5), 0);
+      const riskScore = Math.min(100, rawScore);
+      let riskLevel = 'Clean / Low Risk';
+      if (riskScore >= 70) riskLevel = 'High Risk';
+      else if (riskScore >= 35) riskLevel = 'Medium Risk';
+      else if (riskScore > 0) riskLevel = 'Low Risk';
+
+      return {
+        filename: scannerFilename.textContent,
+        scannedAt: new Date().toISOString(),
+        riskScore,
+        riskLevel,
+        totalFindings: findings.length,
+        findings,
+      };
+    }
+
+    function renderScanResults(report) {
+      state.lastReport = report;
+      document.getElementById('exportReportBtn').disabled = false;
+      document.getElementById('scanStatusPill').textContent = `${report.totalFindings} Findings`;
+      document.getElementById('scanStatusPill').className =
+        report.riskScore >= 70
+          ? 'inline-flex items-center gap-1.5 rounded-full bg-rose-500/20 border border-rose-500/40 px-2.5 py-0.5 text-[11px] font-medium text-rose-300'
+          : report.riskScore >= 35
+          ? 'inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 px-2.5 py-0.5 text-[11px] font-medium text-amber-300'
+          : 'inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300';
+
+      const circle = document.getElementById('riskScoreCircle');
+      const scoreVal = document.getElementById('riskScoreValue');
+      const levelBadge = document.getElementById('riskLevelBadge');
+      scoreVal.textContent = report.riskScore;
+
+      if (report.riskScore >= 70) {
+        circle.className = 'relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-rose-500/70 bg-rose-500/10 text-rose-400';
+        levelBadge.className = 'rounded-md bg-rose-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-rose-300';
+      } else if (report.riskScore >= 35) {
+        circle.className = 'relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-500/70 bg-amber-500/10 text-amber-400';
+        levelBadge.className = 'rounded-md bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300';
+      } else {
+        circle.className = 'relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border-2 border-emerald-500/70 bg-emerald-500/10 text-emerald-400';
+        levelBadge.className = 'rounded-md bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300';
+      }
+
+      levelBadge.textContent = report.riskLevel;
+      document.getElementById('findingCountText').textContent = `${report.totalFindings} ${report.totalFindings === 1 ? 'issue' : 'issues'}`;
+      document.getElementById('riskSummaryText').textContent =
+        report.totalFindings === 0
+          ? 'No known vulnerability patterns matched in this snippet.'
+          : 'Review each finding below and expand AI Fix to copy the remediated snippet.';
+
+      // Breakdown counts
+      const counts = { Critical: 0, High: 0, Medium: 0, Low: 0 };
+      report.findings.forEach((f) => counts[f.severity]++);
+      const breakdownEl = document.getElementById('severityBreakdown');
+      breakdownEl.innerHTML = '';
+      [
+        ['Critical', 'bg-rose-500/20 text-rose-300 border-rose-500/30'],
+        ['High', 'bg-orange-500/20 text-orange-300 border-orange-500/30'],
+        ['Medium', 'bg-amber-500/20 text-amber-300 border-amber-500/30'],
+        ['Low', 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30'],
+      ].forEach(([sev, cls]) => {
+        if (counts[sev] > 0) {
+          breakdownEl.innerHTML += `<span class="rounded border px-2 py-0.5 ${cls}">${sev}: ${counts[sev]}</span>`;
+        }
+      });
+
+      const listEl = document.getElementById('findingsList');
+      listEl.innerHTML = '';
+
+      if (report.findings.length === 0) {
+        listEl.innerHTML = `
+          <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-5 text-center">
+            <h4 class="text-sm font-semibold text-emerald-300">Clean Scan!</h4>
+            <p class="mt-1 text-xs text-slate-300">Try adding a hardcoded <code class="font-mono">api_key</code>, <code class="font-mono">innerHTML</code>, <code class="font-mono">eval(</code>, or <code class="font-mono">http://</code> URL to see ShipGuard AI catch it.</p>
+          </div>`;
+        return;
+      }
+
+      report.findings.forEach((f, idx) => {
+        const sevStyles = {
+          Critical: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+          High: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
+          Medium: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+          Low: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+        };
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-slate-800 bg-slate-950/75 p-4';
+        card.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="rounded border px-2 py-0.5 text-[10px] font-bold uppercase ${sevStyles[f.severity]}">${f.severity}</span>
+                <span class="font-mono text-[11px] text-slate-400">Line ${f.line} • ${f.id}</span>
+              </div>
+              <h4 class="mt-1.5 text-sm font-semibold text-white">${escapeHtml(f.title)}</h4>
+            </div>
+            <button type="button" data-toggle-fix="${idx}" class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 transition-colors">
+              View AI Fix
+            </button>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(f.explanation)}</p>
+          <div class="mt-2.5 rounded-lg bg-rose-950/30 border border-rose-900/50 px-3 py-2 font-mono text-[11px] text-rose-200 overflow-x-auto">
+            - ${escapeHtml(f.codeLine)}
+          </div>
+          <div id="fix-panel-${idx}" class="hidden mt-2.5 rounded-lg border border-emerald-500/30 bg-emerald-950/25 p-3">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-semibold text-emerald-300">AI Suggested Fix</span>
+              <button type="button" data-copy-fix="${idx}" class="rounded border border-emerald-500/40 px-2 py-0.5 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/20">
+                Copy Fix
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-300 mb-2">${escapeHtml(f.fixHint)}</p>
+            <pre class="overflow-x-auto font-mono text-[11px] text-emerald-200 leading-relaxed">+ ${escapeHtml(f.fixSnippet)}</pre>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+
+      listEl.querySelectorAll('[data-toggle-fix]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const panel = document.getElementById(`fix-panel-${btn.dataset.toggleFix}`);
+          const hidden = panel.classList.toggle('hidden');
+          btn.textContent = hidden ? 'View AI Fix' : 'Hide AI Fix';
+        });
+      });
+
+      listEl.querySelectorAll('[data-copy-fix]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.copyFix);
+          copyTextFallback(report.findings[idx].fixSnippet);
+        });
+      });
+    }
+
+    function runAnimatedScan() {
+      const code = codeInput.value.trim();
+      if (!code) {
+        showToast('Please paste or select some code to scan.', 'error');
+        return;
+      }
+
+      const panel = document.getElementById('resultsPanel');
+      panel.classList.add('scanning-glow');
+      document.getElementById('scanIdleState').classList.add('hidden');
+      document.getElementById('scanResultsContent').classList.add('hidden');
+      document.getElementById('scanProgressState').classList.remove('hidden');
+      document.getElementById('scanStatusPill').textContent = 'Scanning...';
+
+      const bar = document.getElementById('scanProgressBar');
+      const pct = document.getElementById('scanPercent');
+      const steps = ['step-1', 'step-2', 'step-3', 'step-4'];
+      steps.forEach((id) => {
+        const el = document.getElementById(id);
+        el.className = 'flex items-center gap-3 text-slate-400';
+        el.querySelector('span').className = 'h-2.5 w-2.5 rounded-full bg-slate-700';
+      });
+      bar.style.width = '0%';
+      pct.textContent = '0%';
+
+      const stages = [25, 52, 78, 100];
+      stages.forEach((value, i) => {
+        setTimeout(() => {
+          bar.style.width = `${value}%`;
+          pct.textContent = `${value}%`;
+          const stepEl = document.getElementById(steps[i]);
+          stepEl.className = 'flex items-center gap-3 text-emerald-300 font-medium';
+          stepEl.querySelector('span').className = 'h-2.5 w-2.5 rounded-full bg-emerald-400';
+
+          if (i === stages.length - 1) {
+            setTimeout(() => {
+              panel.classList.remove('scanning-glow');
+              document.getElementById('scanProgressState').classList.add('hidden');
+              document.getElementById('scanResultsContent').classList.remove('hidden');
+              const report = analyzeCode(code);
+              renderScanResults(report);
+              showToast(`Scan complete — ${report.totalFindings} finding(s) detected.`, 'info');
+            }, 250);
+          }
+        }, (i + 1) * 320);
+      });
+    }
+
+    // ---------- Pricing Toggle ----------
+    function setBillingCycle(cycle) {
+      state.billingCycle = cycle;
+      const monthlyBtn = document.getElementById('billingMonthlyBtn');
+      const annualBtn = document.getElementById('billingAnnualBtn');
+      const proPrice = document.getElementById('proPrice');
+      const teamPrice = document.getElementById('teamPrice');
+      const proNote = document.getElementById('proBillingNote');
+      const teamNote = document.getElementById('teamBillingNote');
+
+      if (cycle === 'annual') {
+        monthlyBtn.className = 'rounded-lg px-4 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-all';
+        annualBtn.className = 'rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-slate-950 transition-all flex items-center gap-1.5';
+        proPrice.textContent = '$23';
+        teamPrice.textContent = '$79';
+        proNote.classList.remove('hidden');
+        teamNote.classList.remove('hidden');
+      } else {
+        monthlyBtn.className = 'rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-slate-950 transition-all';
+        annualBtn.className = 'rounded-lg px-4 py-1.5 text-xs font-semibold text-slate-300 hover:text-white transition-all flex items-center gap-1.5';
+        proPrice.textContent = '$29';
+        teamPrice.textContent = '$99';
+        proNote.classList.add('hidden');
+        teamNote.classList.add('hidden');
+      }
+    }
+
+    // ---------- Activity Drawer ----------
+    function renderActivityDrawer() {
+      const list = document.getElementById('activityList');
+      const badge = document.getElementById('activityBadge');
+      if (state.activity.length === 0) {
+        badge.classList.add('hidden');
+        list.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">No test orders or feedback submitted yet.</p>`;
+        return;
+      }
+
+      badge.classList.remove('hidden');
+      badge.textContent = state.activity.length;
+      list.innerHTML = state.activity
+        .map((item) => {
+          const isOrder = item.type === 'order';
+          return `
+            <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5 text-xs">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                  isOrder ? 'bg-emerald-500/20 text-emerald-300' : 'bg-cyan-500/20 text-cyan-300'
+                }">${isOrder ? 'Payment Intent' : 'Feedback'}</span>
+                <span class="text-[10px] text-slate-500 font-mono">${escapeHtml(item.timestamp)}</span>
+              </div>
+              <div class="font-semibold text-white">${escapeHtml(item.title)}</div>
+              <div class="mt-1 text-slate-400 leading-relaxed">${escapeHtml(item.detail)}</div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    // ---------- Wire Event Listeners ----------
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      loadPreset('node');
+
+      // Scanner events
+      codeInput.addEventListener('input', updateLineCount);
+      document.getElementById('clearCodeBtn').addEventListener('click', () => {
+        codeInput.value = '';
+        updateLineCount();
+      });
+      document.querySelectorAll('.preset-tab').forEach((btn) => {
+        btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+      });
+      document.getElementById('scanNowBtn').addEventListener('click', runAnimatedScan);
+
+      document.getElementById('exportReportBtn').addEventListener('click', () => {
+        if (!state.lastReport) return;
+        const blob = new Blob([JSON.stringify(state.lastReport, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `shipguard-report-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('JSON security report exported!', 'success');
+      });
+
+      // Settings modal
+      const settingsModal = document.getElementById('settingsModal');
+      const openSettings = () => {
+        document.getElementById('ownerEmailInput').value = state.ownerEmail;
+        document.getElementById('customEndpointInput').value = state.customEndpoint;
+        settingsModal.classList.remove('hidden');
+      };
+      const closeSettings = () => settingsModal.classList.add('hidden');
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('footerConfigEmailBtn').addEventListener('click', openSettings);
+      document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+      document.getElementById('cancelSettingsBtn').addEventListener('click', closeSettings);
+      document.getElementById('settingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.ownerEmail = document.getElementById('ownerEmailInput').value.trim();
+        state.customEndpoint = document.getElementById('customEndpointInput').value.trim();
+        saveSettings();
+        closeSettings();
+        showToast(`Notification email saved: ${state.ownerEmail}`, 'success');
+      });
+
+      // Pricing billing toggle
+      document.getElementById('billingMonthlyBtn').addEventListener('click', () => setBillingCycle('monthly'));
+      document.getElementById('billingAnnualBtn').addEventListener('click', () => setBillingCycle('annual'));
+
+      // Checkout modal
+      const checkoutModal = document.getElementById('checkoutModal');
+      const checkoutForm = document.getElementById('checkoutForm');
+      const checkoutReceipt = document.getElementById('checkoutReceipt');
+
+      document.querySelectorAll('.add-to-pay-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const plan = btn.dataset.plan;
+          const isAnnual = state.billingCycle === 'annual';
+          const price = plan === 'Pro' ? (isAnnual ? 23 : 29) : isAnnual ? 79 : 99;
+          state.selectedPlan = plan;
+          state.selectedPrice = price;
+
+          document.getElementById('checkoutPlanName').textContent = `${plan} Plan`;
+          document.getElementById('checkoutBillingCycle').textContent = isAnnual ? 'Annual Billing (Save 20%)' : 'Monthly Billing';
+          document.getElementById('checkoutPlanPrice').textContent = `$${price}`;
+          document.getElementById('checkoutOwnerEmailLabel').textContent = state.ownerEmail;
+
+          checkoutForm.classList.remove('hidden');
+          checkoutReceipt.classList.add('hidden');
+          checkoutModal.classList.remove('hidden');
+        });
+      });
+
+      const closeCheckout = () => checkoutModal.classList.add('hidden');
+      document.getElementById('closeCheckoutBtn').addEventListener('click', closeCheckout);
+      document.getElementById('doneCheckoutBtn').addEventListener('click', closeCheckout);
+
+      let lastPayloadText = '';
+      checkoutForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const confirmBtn = document.getElementById('confirmPayBtn');
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Sending Email Notification...';
+
+        const payload = {
+          Event: 'ShipGuard AI — Payment Intent (Add to Pay)',
+          Plan: state.selectedPlan,
+          Price: `$${state.selectedPrice}/mo`,
+          BillingCycle: state.billingCycle,
+          BuyerName: document.getElementById('buyerName').value.trim(),
+          BuyerEmail: document.getElementById('buyerEmail').value.trim(),
+          Company: document.getElementById('buyerCompany').value.trim() || 'N/A',
+          OwnerEmail: state.ownerEmail,
+          Timestamp: new Date().toISOString(),
+        };
+
+        lastPayloadText = JSON.stringify(payload, null, 2);
+        const subject = `[ShipGuard AI] New ${payload.Plan} Plan Payment Intent — ${payload.BuyerName}`;
+        const result = await sendEmailNotification(subject, payload);
+
+        pushActivity({
+          type: 'order',
+          title: `${payload.Plan} Plan (${payload.Price}) — ${payload.BuyerName}`,
+          detail: `${payload.BuyerEmail} • ${payload.Company} • Notified ${state.ownerEmail}`,
+        });
+
+        document.getElementById('receiptPayload').textContent = lastPayloadText;
+        document.getElementById('checkoutMailtoBtn').href = buildMailtoUrl(subject, lastPayloadText);
+        document.getElementById('receiptStatusNote').textContent = result.ok
+          ? `Dispatched live via FormSubmit/endpoint to ${state.ownerEmail}.`
+          : `Saved locally! AJAX was blocked/offline — click "Open in Email App" or Copy Payload to send to ${state.ownerEmail}.`;
+
+        checkoutForm.classList.add('hidden');
+        checkoutReceipt.classList.remove('hidden');
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Confirm & Notify via Email';
+        showToast(result.ok ? 'Email notification sent!' : 'Order logged — use mailto fallback.', result.ok ? 'success' : 'info');
+      });
+
+      document.getElementById('copyPayloadBtn').addEventListener('click', () => copyTextFallback(lastPayloadText));
+
+      // Star rating
+      const starBtns = document.querySelectorAll('.star-btn');
+      const paintStars = (val) => {
+        state.rating = val;
+        document.getElementById('ratingLabel').textContent = `${val}/5`;
+        starBtns.forEach((b) => {
+          const s = Number(b.dataset.star);
+          b.className = s <= val
+            ? 'star-btn p-1 text-amber-400 hover:scale-110 transition-transform'
+            : 'star-btn p-1 text-slate-600 hover:scale-110 transition-transform';
+        });
+      };
+      starBtns.forEach((b) => b.addEventListener('click', () => paintStars(Number(b.dataset.star))));
+
+      // Feedback form
+      document.getElementById('feedbackForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('submitFeedbackBtn');
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+
+        const payload = {
+          Event: 'ShipGuard AI — User Feedback',
+          Name: document.getElementById('fbName').value.trim(),
+          Email: document.getElementById('fbEmail').value.trim(),
+          Category: document.getElementById('fbCategory').value,
+          Rating: `${state.rating}/5 Stars`,
+          Message: document.getElementById('fbMessage').value.trim(),
+          OwnerEmail: state.ownerEmail,
+          Timestamp: new Date().toISOString(),
+        };
+
+        const subject = `[ShipGuard AI Feedback] ${payload.Category} (${payload.Rating}) from ${payload.Name}`;
+        const result = await sendEmailNotification(subject, payload);
+
+        pushActivity({
+          type: 'feedback',
+          title: `${payload.Category} (${payload.Rating}) — ${payload.Name}`,
+          detail: payload.Message,
+        });
+
+        const banner = document.getElementById('feedbackSuccessBanner');
+        document.getElementById('feedbackSuccessText').textContent = result.ok
+          ? `Sent to ${state.ownerEmail}. Thank you, ${payload.Name}!`
+          : `Saved in your local history! If your browser blocked the AJAX request, click "Open in Email App" to email ${state.ownerEmail}.`;
+        document.getElementById('feedbackMailtoFallback').href = buildMailtoUrl(subject, JSON.stringify(payload, null, 2));
+        banner.classList.remove('hidden');
+
+        e.target.reset();
+        paintStars(5);
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Send Feedback`;
+        showToast(result.ok ? 'Feedback emailed successfully!' : 'Feedback saved locally.', result.ok ? 'success' : 'info');
+      });
+
+      // Activity Drawer
+      const activityDrawer = document.getElementById('activityDrawer');
+      document.getElementById('openActivityBtn').addEventListener('click', () => activityDrawer.classList.remove('hidden'));
+      document.getElementById('closeActivityBtn').addEventListener('click', () => activityDrawer.classList.add('hidden'));
+      document.getElementById('clearActivityBtn').addEventListener('click', () => {
+        state.activity = [];
+        localStorage.removeItem(STORAGE_KEYS.activity);
+        renderActivityDrawer();
+        showToast('Activity history cleared.', 'info');
+      });
+    });
+  </script>
+</body>
+</html>
